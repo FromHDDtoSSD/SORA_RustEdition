@@ -1,0 +1,25 @@
+101 ICON "SorachanCoin.ico"
+1 24 "SorachanCoin.manifest"
+1 VERSIONINFO
+ FILEVERSION 4,4,17,0
+ PRODUCTVERSION 4,4,17,0
+ FILEOS 0x40004
+ FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "041104B0"
+  BEGIN
+   VALUE "FileDescription", "SorachanCoin Core\0"
+   VALUE "FileVersion", "4.4.17\0"
+   VALUE "InternalName", "SorachanCoin-Core\0"
+   VALUE "OriginalFilename", "SorachanCoin-Core.exe\0"
+   VALUE "ProductName", "SorachanCoin Core\0"
+   VALUE "ProductVersion", "4.4.17\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0411, 1200
+ END
+END

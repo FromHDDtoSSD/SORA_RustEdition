@@ -1,0 +1,10 @@
+# leveldb-sys 2.0.9 ships CMake checks which misidentify GCC as Clang.
+[env]
+CMAKE_TOOLCHAIN_FILE = { value = "leveldb.cmake", relative = true }
+CMAKE_POLICY_VERSION_MINIMUM = "3.5"
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "vendor"

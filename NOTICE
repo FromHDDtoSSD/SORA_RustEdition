@@ -1,0 +1,42 @@
+SorachanCoin Rust
+Based on SorachanCoin-qt v3.133.17 (caf4703c85bdbd2556e0b786478dfcc99cac3c0b)
+https://github.com/FromHDDtoSSD/SorachanCoin-qt
+
+Copyright (c) 2009-2010 Satoshi Nakamoto
+Copyright (c) 2009-2019 The Bitcoin and Bitcoin Core developers
+Copyright (c) 2011-2012 The PPCoin Developers
+Copyright (c) 2014 The Peerunity Developers
+Copyright (c) 2014 The EmerCoin Developers
+Copyright (c) 2012-2016 The NovaCoin developers
+Copyright (c) 2017 Pieter Wuille
+Copyright (c) 2018-2026 The SorachanCoin and SORA developers
+Copyright (c) 2025-2026 The SS256/SORA2 developers
+
+The MIT license in COPYING applies to the SorachanCoin code.
+Third-party libraries retain their own licenses. The offline distribution
+includes the crates' notices with their sources in vendor/. In particular,
+LevelDB's BSD license is in vendor/leveldb-sys/deps/leveldb-1.22/LICENSE.
+SQLite is in the public domain. GTK is provided by the host system.
+The daemon includes libsecp256k1 (MIT) via secp256k1-sys.
+Its upstream license is in vendor/secp256k1-sys/depend/secp256k1/COPYING.
+RustCrypto aes, blake2 and ml-dsa are linked with default features disabled.
+Their license texts are included in the corresponding vendor directories.
+tests/data/qai1.bin through qai4.bin are public SORA block records.
+qai3-main.token, qai3-test.token, qai4.tx and qai4-wallet.tx are synthetic
+test vectors. The generators in tests/reference are not linked into any of the executables.
+
+The SorachanCoin artwork supplied by the project owner is included
+unchanged as resources/SorachanCoin.png, originally obtained from
+https://www.junkhdd.com/images/SorachanCoin.png. Windows uses a multi-size
+icon with transparency masks. See resources/README.md in the source.
+
+Windows Core 4.4.17 statically links Berkeley DB 4.8.30.NC.
+Copyright (c) 1990-2009 Oracle. All rights reserved.
+See bdb/LICENSE-BerkeleyDB (also distributed as BerkeleyDB-LICENSE.txt)
+for the complete copyright, terms and disclaimers. The full source code
+for this executable, including Berkeley DB and the accompanying software,
+is available at no charge as SorachanCoin-Core-4.4.17-source.zip on the
+same download page as the executable. The original Oracle archive is
+rust/db-4.8.30.NC.tar.gz inside the source ZIP. See rust/WINDOWS-CORE-ja.md
+for build instructions. Preserve the notices and provide the source when
+redistributing the executable.

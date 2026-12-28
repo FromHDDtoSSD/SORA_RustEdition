@@ -1,0 +1,34 @@
+#sora { background-color: #f4f7fb; color: #1b3150; font: 14px "Noto Sans CJK JP", sans-serif; }
+#sora label { color: #203852; }
+#sora #brand { font: bold 26px sans-serif; letter-spacing: -1px; }
+#sora #network, #sora #test { color: #036553; background: #d6f3eb; padding: 0 12px; border-radius: 14px; margin: 9px 0; font: bold 12px sans-serif; }
+#sora #test { color: #974509; background: #ffebc5; }
+#sora #band { background: #152f50; border-radius: 13px; }
+#sora #stat { color: white; font: bold 20px sans-serif; }
+#sora #caption { color: #b9d9eb; font-size: 13px; }
+#sora #heading { font-size: 17px; font-weight: bold; }
+#sora #field { font-weight: bold; font-size: 13px; }
+#sora #panel { background: white; border: 1px solid #dce5ef; border-radius: 13px; }
+#sora #empty { color: #657b94; background: #f7f9fc; border-radius: 9px; }
+#sora #status { color: #445c77; font-size: 13px; }
+#sora entry, #sora button { background: white; color: #193854; border: 1px solid #c1cede; padding: 4px 12px; min-height: 29px; box-shadow: none; text-shadow: none; border-radius: 7px; }
+#sora entry:focus { border-color: #176bcc; box-shadow: 0 0 0 1px #176bcc; }
+#sora entry placeholder { color: #65768b; }
+#sora #uri { font-family: monospace; font-size: 13px; }
+#sora button { font-weight: bold; }
+#sora button:hover { background: #e5edf8; }
+#sora button#primary { background: #155eae; border-color: #155eae; color: white; }
+#sora button#primary:hover { background: #104789; }
+#sora button#send { color: #913e1e; }
+#sora button:disabled, #sora entry:disabled { opacity: 0.6; }
+#sora #actions { margin-top: 6px; }
+#sora #band { padding: 18px 20px; }
+#sora #panel { padding: 15px 16px; }
+#sora button#primary label { color: white; }
+#sora button#send label { color: #913e1e; }
+#sora #chain { font-size: 13px; color: #265475; font-weight: bold; }
+#sora #tools button { min-height: 25px; padding: 3px 9px; font-size: 13px; }
+#sora #tools #sync { background: #d6f3eb; border: 1px solid #a2d9cd; }
+#sora #tools #sync label { color: #056557; }
+#sora #tools #sync:hover { background: #b6ebdc; }
+#sora #top button { margin: 4px 0; }
