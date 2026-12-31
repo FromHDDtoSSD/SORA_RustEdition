@@ -1,8 +1,11 @@
 //! Encrypted wallet. Imported v1–3 addresses can share one Lamport key.
 //! Back up after issuance and after spending a one-time key.
 mod aggregate;
+#[cfg(any(feature = "gui", test))]
+mod anchor;
 mod cipher;
 mod hybrid;
+mod layer2;
 mod legacy;
 pub(super) mod mint;
 mod sweep;

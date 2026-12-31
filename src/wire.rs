@@ -151,7 +151,7 @@ pub(crate) fn version(addr: SocketAddr) -> Vec<u8> {
     data.extend(addr.port().to_be_bytes());
     data.extend([0; 26]); // no local address advertisement
     data.extend((now.as_nanos() as u64).to_le_bytes()); // loop detection only
-    let user_agent = b"/SorachanCoin-Rust:4.4.17/";
+    let user_agent = b"/SorachanCoin-Rust:4.15.17/";
     data.push(user_agent.len() as u8);
     data.extend(user_agent);
     data.extend(0i32.to_le_bytes());

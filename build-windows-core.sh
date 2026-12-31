@@ -20,7 +20,7 @@ printf '%s\n' "$headers" | awk '
 /DLL Name:/ {
     dll=tolower($3)
     n++
-    if (dll !~ /^(api-ms-win-[a-z0-9-]+|kernel32|ntdll|user32|gdi32|comdlg32|shell32|bcryptprimitives|bcrypt|ws2_32|advapi32|msvcrt|ucrtbase|userenv|ole32|oleaut32|comctl32|secur32|crypt32|shlwapi|rpcrt4|winmm)\.dll$/) {
+    if (dll !~ /^(api-ms-win-[a-z0-9-]+|kernel32|ntdll|user32|gdi32|opengl32|comdlg32|shell32|bcryptprimitives|bcrypt|ws2_32|advapi32|msvcrt|ucrtbase|userenv|ole32|oleaut32|comctl32|secur32|crypt32|shlwapi|rpcrt4|winmm)\.dll$/) {
         print "Unexpected DLL: " dll > "/dev/stderr"
         unexpected=1
     }

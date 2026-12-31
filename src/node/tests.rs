@@ -1,8 +1,10 @@
 //! Isolated testnet fork. No DNS lookups, no real keys or public peers.
+mod anchor;
 #[cfg(target_os = "linux")]
 mod interop;
 mod live;
 mod mint;
+mod paiq;
 pub(super) mod pool;
 use super::*;
 use crate::{

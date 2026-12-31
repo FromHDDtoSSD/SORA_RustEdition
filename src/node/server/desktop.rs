@@ -34,6 +34,24 @@ pub(super) fn operation(
         return Err("mainnet not ready".into());
     }
     match method {
+        // One bounded read of the active branch under the same node lock as
+        // next_bits. Not part of public RPC or any network message.
+        "desktoppow" if a.is_empty() => {
+            let (height, hash) = n.tip();
+            let mut stmt = n.db.prepare(
+                "SELECT time,bits FROM blocks WHERE height>? AND kernel IS NULL
+                 ORDER BY height DESC LIMIT 73",
+            )?;
+            let history = stmt
+                .query_map([height.saturating_sub(2048)], |row| {
+                    Ok([row.get::<_, u32>(0)?, row.get::<_, u32>(1)?])
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(json!({"height":height,"hash":display_hash(&hash),
+                "ready":!offline && n.ready(),
+                "next":n.branch.next_bits(crate::chain::Proof::Work),
+                "history":history}))
+        }
         "desktopinfo" => {
             let mut v = dispatch(n, dir, "getwalletinfo", &mut [])?;
             v["offline"] = json!(offline);
@@ -180,7 +198,7 @@ pub(super) fn operation(
                 return Err("invalid backup".into());
             }
             n.unlock(pass.as_bytes(), 120)?;
-            let check = n.verify_v4_keys();
+            let check = n.verify_v4_keys().and_then(|_| n.verify_paiq_wallet());
             n.lock();
             check?;
             n.progress = Some(progress);
@@ -316,5 +334,43 @@ pub(super) fn serve(node: &Shared, dir: &Path, offline: bool) -> Result<()> {
         writeln!(std::io::stdout().lock(), "{reply}")?;
     }
     lock(node)?.lock();
+    Ok(())
+}
+
+#[test]
+fn pow_snapshot_reads_only_verified_work() -> Result<()> {
+    let mut n = Node::open(Network::Main, Path::new(":memory:"))?;
+    let empty = operation(&mut n, Path::new("."), true, "desktoppow", &mut [])?;
+    assert_eq!(empty["history"], json!([]));
+    assert_eq!(empty["ready"], false);
+    assert_eq!(
+        n.import(include_bytes!("../../../tests/data/cpp-chain/blk0001.dat").as_slice())?,
+        501
+    );
+    assert_eq!(
+        n.import(include_bytes!("../../../tests/data/mainnet-502-1001.dat").as_slice())?,
+        500
+    );
+    let prior = n.tip();
+    let snapshot = operation(&mut n, Path::new("."), true, "desktoppow", &mut [])?;
+    assert_eq!(snapshot["height"], 1001);
+    assert_eq!(snapshot["hash"], display_hash(&prior.1));
+    assert_eq!(
+        snapshot["next"],
+        n.branch.next_bits(crate::chain::Proof::Work).unwrap()
+    );
+    let times: Vec<_> = n
+        .index
+        .iter()
+        .rev()
+        .filter(|e| e.kernel.is_none())
+        .take(73)
+        .map(|e| e.time)
+        .collect();
+    let pairs: Vec<[u32; 2]> = serde_json::from_value(snapshot["history"].clone())?;
+    assert_eq!(pairs.len(), 73);
+    assert_eq!(pairs.iter().map(|pair| pair[0]).collect::<Vec<_>>(), times);
+    assert_eq!(prior, n.tip());
+    assert!(dispatch(&mut n, Path::new("."), "desktoppow", &mut []).is_err());
     Ok(())
 }

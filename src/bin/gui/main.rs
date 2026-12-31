@@ -9,6 +9,9 @@ const CHAIN_FILE: &str = if CORE { "chain.sqlite" } else { "node.sqlite" };
 #[macro_use]
 mod lang;
 mod actions;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod ai;
 mod desktop;
 #[cfg(windows)]
 mod lists;
@@ -65,6 +68,8 @@ enum Event {
     Destinations,
     #[cfg(windows)]
     Stake,
+    #[cfg(windows)]
+    LocalAi,
     Backup,
     Settings,
 }
@@ -72,7 +77,7 @@ const SIDE: usize = 224;
 const INITIAL: lang::Text = lang::INTRO;
 const FIELDS: [lang::Text; 3] = [lang::ADDRESS_SORA, lang::AMOUNT, lang::QR_LABEL];
 const CIPHER_FIELDS: [lang::Text; 3] = [lang::CIPHER_TO, lang::BODY, lang::CIPHER_DRAFT];
-const BUTTONS: [(Event, lang::Text); if cfg!(windows) { 25 } else { 23 }] = [
+const BUTTONS: [(Event, lang::Text); if cfg!(windows) { 26 } else { 23 }] = [
     (
         Event::Refresh,
         if CORE {
@@ -114,6 +119,8 @@ const BUTTONS: [(Event, lang::Text); if cfg!(windows) { 25 } else { 23 }] = [
     (Event::Destinations, lang::CONTACTS),
     #[cfg(windows)]
     (Event::Stake, lang::STAKE),
+    #[cfg(windows)]
+    (Event::LocalAi, lang::LOCAL_AI),
 ];
 
 struct Options {
@@ -169,6 +176,8 @@ enum Job {
     #[cfg(windows)]
     List(lists::Page),
     #[cfg(windows)]
+    Pow,
+    #[cfg(windows)]
     Label(lists::Page, &'static str, String, String),
     Pending,
     Receive(Option<Secret>, bool),
@@ -188,6 +197,13 @@ enum Job {
     Resume,
     Send(String, Amount),
 }
+#[cfg(all(windows, feature = "daemon"))]
+type WalletLink = Option<(
+    (sorachan::node::Layer2, sorachan::paiq::mesh::Mesh),
+    sorachan::node::anchor::Payer,
+)>;
+#[cfg(all(windows, not(feature = "daemon")))]
+type WalletLink = ();
 enum Update {
     Nothing,
     Switched,
@@ -196,6 +212,8 @@ enum Update {
     Notice(String),
     #[cfg(windows)]
     List(lists::Page, Value),
+    #[cfg(windows)]
+    Pow(Value, WalletLink),
     Addresses(Vec<String>, usize),
     Quote(String, Amount, Value),
     Summary(Summary),
@@ -430,6 +448,15 @@ fn run(opts: Options) -> Result<(), &'static str> {
                             follow = actions::addresses(&ui, net, list, offset)
                         }
                         #[cfg(windows)]
+                        Ok(Update::Pow(snapshot, link)) => {
+                            ui.status(lang::REFRESHED.get());
+                            if let Some(data) = ai::Snapshot::parse(&snapshot) {
+                                ui.local_ai(net, &storage.home, &data, link);
+                            } else {
+                                ui.status(lang::SYNC_ERROR.get());
+                            }
+                        }
+                        #[cfg(windows)]
                         Ok(Update::List(page, data)) => {
                             ui.status(lang::REFRESHED.get());
                             if let Some(s) = state.as_ref() {
@@ -596,6 +623,13 @@ fn run(opts: Options) -> Result<(), &'static str> {
             }
         } else {
             match event {
+                #[cfg(windows)]
+                Event::LocalAi if managed => Job::Pow,
+                #[cfg(windows)]
+                Event::LocalAi => {
+                    ui.status(lang::RPC_MODE.get());
+                    continue;
+                }
                 Event::Toggle => {
                     messaging = !messaging;
                     ui.preview("", None);

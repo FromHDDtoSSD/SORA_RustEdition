@@ -1,4 +1,5 @@
 //! Standalone SORA node. All active-chain writes pass through connect_block.
+pub mod anchor;
 mod archive;
 pub mod batch;
 #[cfg(all(feature = "gui", feature = "storage"))]
@@ -7,6 +8,8 @@ mod checkpoints;
 mod cpp;
 mod discovery;
 mod import;
+mod layer2;
+pub use layer2::Layer2;
 mod mempool;
 mod qai;
 mod readonly;
@@ -28,7 +31,7 @@ use crate::{
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use secp256k1::{Secp256k1, VerifyOnly};
-pub use server::run;
+pub use server::{run, run_with_accelerator};
 use stake::Index;
 use std::{
     path::Path,

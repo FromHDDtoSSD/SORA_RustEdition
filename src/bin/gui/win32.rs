@@ -1,5 +1,9 @@
 //! Win32 Unicode controls. The message loop owns all HWND and GDI handles.
 use super::*;
+#[path = "ai/panel.rs"]
+mod panel;
+#[path = "ai/tools.rs"]
+mod tools;
 // Owner drawing keeps native keyboard focus, accessible control labels and
 // high-DPI GDI text while avoiding a framework or a browser runtime.
 use windows_sys::Win32::{
@@ -112,6 +116,12 @@ unsafe fn canvas(hwnd: HWND) {
 unsafe fn brush(w: HWND, dc: HDC) -> LRESULT {
     unsafe {
         let (bg, text) = match GetDlgCtrlID(w) {
+            510 => (CARD, color(0xbcd2e9)),
+            511 => (CARD, WHITE),
+            512 => (color(0xeff5fc), MUTED),
+            513 => (color(0xeff5fc), BLUE),
+            514 => (WHITE, MUTED),
+            515 => (WHITE, color(0x006454)),
             302 => (CARD, color(0xbcd2e9)),
             303 => (CARD, ACCENT.get()),
             304..=307 => (CARD, color(0xbcd2e9)),
@@ -136,12 +146,20 @@ unsafe fn button(item: &DRAWITEMSTRUCT) -> LRESULT {
         let dc = item.hDC;
         let mut rect = item.rcItem;
         let id = item.CtlID;
-        let primary = matches!(id, 104 | 106 | 112 | 42);
+        let label = get(item.hwndItem);
+        let primary = matches!(
+            id,
+            104 | 106 | 112 | 42 | 76 | 80 | 85 | 89 | 94 | 205 | 208 | 212
+        ) || panel::selected(id)
+            || (matches!(id, 202..=204 | 210 | 211) && label.starts_with('◆'));
         let (mut bg, mut fg, mut border) = if primary {
             (BLUE, WHITE, BLUE)
         } else if matches!(id, 116 | 124) {
             (color(0xd8f6ed), color(0x006454), color(0x86d7c8))
-        } else if matches!(id, 103 | 110 | 111) {
+        } else if matches!(
+            id,
+            103 | 110 | 111 | 125 | 77 | 81 | 82 | 90 | 91 | 93 | 95 | 96 | 207
+        ) {
             (color(0xe4efff), BLUE, color(0xb0ceef))
         } else {
             (WHITE, INK, EDGE)
@@ -155,7 +173,11 @@ unsafe fn button(item: &DRAWITEMSTRUCT) -> LRESULT {
             fg = WHITE;
             border = CARD;
         }
-        let backdrop = if id < 100 || (102..=107).contains(&id) || (109..=115).contains(&id) {
+        let backdrop = if id <= 101
+            || matches!(id, 202..=218)
+            || (102..=107).contains(&id)
+            || (109..=115).contains(&id)
+        {
             WHITE
         } else {
             PAPER
@@ -166,7 +188,6 @@ unsafe fn button(item: &DRAWITEMSTRUCT) -> LRESULT {
         let old = SelectObject(dc, SendMessageW(item.hwndItem, WM_GETFONT, 0, 0) as _);
         SetTextColor(dc, fg);
         SetBkMode(dc, TRANSPARENT as i32);
-        let label = get(item.hwndItem);
         if (30..=37).contains(&id) && label.contains('\t') {
             let fields: Vec<_> = label.split('\t').collect();
             let stops: &[i32] = if fields.len() == 3 {
@@ -301,6 +322,14 @@ fn get(w: HWND) -> String {
 thread_local! {static ANSWER:Cell<usize>=const{Cell::new(0)};}
 unsafe extern "system" fn modal_proc(w: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
+        WM_PAINT if unsafe { GetWindowLongPtrW(w, GWLP_USERDATA) } == panel::MARK => {
+            unsafe { panel::paint(w) };
+            0
+        }
+        WM_COMMAND if matches!(wp & 0xffff, 79 | 602..=625) && ((wp >> 16) as u32) == EN_CHANGE => {
+            ANSWER.set(wp & 0xffff);
+            0
+        }
         WM_CTLCOLORSTATIC | WM_CTLCOLOREDIT => unsafe { brush(lp as HWND, wp as HDC) },
         WM_DRAWITEM if lp != 0 => unsafe { button(&*(lp as *const DRAWITEMSTRUCT)) },
         WM_CLOSE => {
@@ -396,7 +425,7 @@ impl Window {
             let main = CreateWindowExW(
                 0,
                 name,
-                w!("SorachanCoin Core   •   v4.4.17"),
+                w!("SorachanCoin Core   •   v4.15.17"),
                 style,
                 (work.left + work.right - rect.right + rect.left) / 2,
                 (work.top + work.bottom - rect.bottom + rect.top) / 2,
@@ -547,6 +576,7 @@ impl Window {
                 [841, 244, 101, 36],
                 [566, 244, 102, 36],
                 [435, 19, 110, 36],
+                [743, 654, 199, 36],
             ];
             let buttons = std::array::from_fn(|i| {
                 child(
@@ -669,7 +699,7 @@ impl Window {
                 [30, 659, 109, 26],
                 1,
             );
-            let status = child(w!("STATIC"), "", 0, 312, [153, 660, 788, 44], 0);
+            let status = child(w!("STATIC"), "", 0, 312, [153, 656, 582, 48], 0);
             if entries
                 .iter()
                 .chain(&payments)
@@ -821,6 +851,9 @@ impl Window {
         }
     }
     pub(super) fn file(&self, title: &str, save: bool) -> Option<PathBuf> {
+        Self::file_for(self.main, title, save)
+    }
+    fn file_for(owner: HWND, title: &str, save: bool) -> Option<PathBuf> {
         use std::os::windows::ffi::OsStringExt;
         let title = wide(title);
         let mut buf = vec![0u16; 32768];
@@ -830,7 +863,7 @@ impl Window {
         }
         let mut info = OPENFILENAMEW {
             lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
-            hwndOwner: self.main,
+            hwndOwner: owner,
             lpstrFile: buf.as_mut_ptr(),
             nMaxFile: buf.len() as u32,
             lpstrTitle: title.as_ptr(),
@@ -911,7 +944,13 @@ impl Window {
             };
             AdjustWindowRect(&mut rect, style, 0);
             let mut owner = RECT::default();
-            GetWindowRect(self.main, &mut owner);
+            let active = windows_sys::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow();
+            let parent = if active.is_null() || GetAncestor(active, GA_ROOTOWNER) != self.main {
+                self.main
+            } else {
+                active
+            };
+            GetWindowRect(parent, &mut owner);
             let width = rect.right - rect.left;
             let h = rect.bottom - rect.top;
             let dialog = CreateWindowExW(
@@ -923,7 +962,7 @@ impl Window {
                 (owner.top + owner.bottom - h) / 2,
                 width,
                 h,
-                self.main,
+                parent,
                 null_mut(),
                 instance,
                 null(),
@@ -1123,7 +1162,7 @@ impl Window {
                 focus = close;
             }
             ANSWER.set(0);
-            EnableWindow(self.main, 0);
+            EnableWindow(parent, 0);
             ShowWindow(dialog, SW_SHOW);
             SetFocus(focus);
             while ANSWER.get() == 0 {
@@ -1154,9 +1193,9 @@ impl Window {
                 }
                 SetWindowTextW(edit, w!(""));
             }
-            EnableWindow(self.main, 1);
+            EnableWindow(parent, 1);
             DestroyWindow(dialog);
-            SetForegroundWindow(self.main);
+            SetForegroundWindow(parent);
             Some((answer, value))
         }
     }

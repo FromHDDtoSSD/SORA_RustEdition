@@ -47,7 +47,7 @@ pub(super) fn extend_index(n: &mut Node, end: u32, at: u32) -> Result<()> {
     }
     Ok(())
 }
-fn peer_once(node: &Shared, peer: &Shared) -> Result<u32> {
+pub(super) fn peer_once(node: &Shared, peer: &Shared) -> Result<u32> {
     let addr = TcpListener::bind("127.0.0.1:0")?;
     let target = addr.local_addr()?;
     let source = peer.clone();

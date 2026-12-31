@@ -476,6 +476,14 @@ impl Session {
             }
             #[cfg(windows)]
             Job::List(page) => lists::load(c, page),
+            #[cfg(windows)]
+            Job::Pow => c.local("desktoppow", "[]").map(|v| {
+                #[cfg(feature = "daemon")]
+                let link = c.layer2().zip(c.mesh()).zip(c.anchor_payer());
+                #[cfg(not(feature = "daemon"))]
+                let link = ();
+                Update::Pow(v, link)
+            }),
             Job::Addresses(offset) => {
                 let v = c.local("desktopaddresses", &json!([offset]).to_string())?;
                 let list: Vec<String> = serde_json::from_value(v).map_err(|_| FILE.get())?;

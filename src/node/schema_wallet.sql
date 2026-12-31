@@ -64,3 +64,27 @@ CREATE TABLE IF NOT EXISTS mint_extra(
  parent BLOB NOT NULL REFERENCES minted(parent), prev BLOB NOT NULL CHECK(length(prev)=32),
  n INTEGER NOT NULL, time INTEGER NOT NULL, PRIMARY KEY(parent,prev,n), UNIQUE(prev,n,time)
 ) WITHOUT ROWID;
+
+-- PAIQ never references coins, reserved, mine or the L1 relay queue.
+CREATE TABLE IF NOT EXISTS paiq_root(
+ id INTEGER PRIMARY KEY CHECK(id=1), source INTEGER NOT NULL CHECK(source IN(0,1)), sealed BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS paiq_accounts(
+ account INTEGER PRIMARY KEY CHECK(account BETWEEN 0 AND 2147483647),
+ address BLOB UNIQUE NOT NULL CHECK(length(address)=32), cursor BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS paiq_log(
+ account INTEGER NOT NULL REFERENCES paiq_accounts(account),
+ position INTEGER NOT NULL CHECK(position>0), incoming INTEGER NOT NULL CHECK(incoming IN(0,1)),
+ peer BLOB NOT NULL CHECK(length(peer)=32), sequence INTEGER NOT NULL CHECK(sequence>0),
+ txid BLOB NOT NULL CHECK(length(txid)=32), sealed BLOB NOT NULL,
+ PRIMARY KEY(account,position), UNIQUE(account,incoming,peer,sequence), UNIQUE(account,incoming,txid)
+) WITHOUT ROWID;
+
+-- A validator cannot reserve the same committee / stream slot for two IDs.
+CREATE TABLE IF NOT EXISTS paiq_ballots(
+ account INTEGER NOT NULL REFERENCES paiq_accounts(account),
+ scope BLOB NOT NULL CHECK(length(scope)=32),
+ sealed BLOB NOT NULL,
+ PRIMARY KEY(account,scope)
+) WITHOUT ROWID;

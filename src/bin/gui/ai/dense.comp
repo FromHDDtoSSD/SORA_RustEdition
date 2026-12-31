@@ -1,0 +1,17 @@
+#version 430 core
+// One invocation per output element. Same row-major layout as Dense::run.
+layout(local_size_x=8, local_size_y=8) in;
+layout(std430, binding=0) readonly buffer X { float x[]; };
+layout(std430, binding=1) readonly buffer W { float w[]; };
+layout(std430, binding=2) readonly buffer B { float bias[]; };
+layout(std430, binding=3) writeonly buffer Y { float y[]; };
+layout(location=0) uniform uvec4 shape; // input, output, batch, ReLU
+void main() {
+    uint col = gl_GlobalInvocationID.x;
+    uint row = gl_GlobalInvocationID.y;
+    if (col >= shape.y || row >= shape.z) return;
+    float v = bias[col];
+    for (uint i=0u; i<shape.x; ++i)
+        v += x[row * shape.x + i] * w[i * shape.y + col];
+    y[row * shape.y + col] = shape.w != 0u ? max(0.0, v) : v;
+}

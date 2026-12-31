@@ -1,0 +1,39 @@
+#version 430 core
+// One workgroup per public scenario. Everything, including the two
+// reductions, is an exactly representable FP32 integer.
+layout(local_size_x=64) in;
+layout(std430,binding=0) readonly buffer InputRows { vec4 x[]; };
+layout(std430,binding=1) readonly buffer ModelWeights { float w[]; };
+layout(std430,binding=2) writeonly buffer OutputRows { vec2 y[]; };
+shared vec2 partial[64];
+shared vec4 lanes[64];
+void main() {
+    uint r = gl_WorkGroupID.x;
+    uint j = gl_LocalInvocationID.x;
+    // Dense GGUF jobs use a separate shape. No workgroup can diverge at
+    // this branch. Each product and each partial sum is an FP32 integer.
+    if (w.length() != 450) {
+        precise vec4 z = vec4(0);
+        uint cols=uint(x.length());
+        for (uint k=j;k<cols;k+=64u) z += w[r*cols+k]*x[k];
+        lanes[j]=z;
+        barrier();
+        for(uint span=32u;span>0u;span>>=1u){
+            if(j<span) lanes[j]+=lanes[j+span];
+            barrier();
+        }
+        if(j==0u){y[2u*r]=lanes[0].xy;y[2u*r+1u]=lanes[0].zw;}
+        return;
+    }
+    precise float h = w[256u+j];
+    for (uint i=0u; i<4u; ++i)
+        h += w[i*64u+j] * x[r][i];
+    h = clamp(floor((h+128.0)/256.0),0.0,255.0);
+    partial[j] = h * vec2(w[320u+2u*j],w[321u+2u*j]);
+    barrier();
+    for (uint step=32u; step>0u; step>>=1u) {
+        if (j<step) partial[j] += partial[j+step];
+        barrier();
+    }
+    if (j==0u) y[r] = partial[0] + vec2(w[448],w[449]);
+}

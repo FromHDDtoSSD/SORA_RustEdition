@@ -18,6 +18,7 @@ pub(crate) struct Core {
     dir: PathBuf,
     offline: bool,
     network: sync::live::Service,
+    mesh: crate::paiq::mesh::Mesh,
     workers: Vec<thread::JoinHandle<()>>,
     _guard: ProfileLock,
 }
@@ -76,6 +77,11 @@ impl Core {
             peer.is_none(),
         )?;
         let mut core = Self {
+            mesh: crate::paiq::mesh::Mesh::new(
+                net,
+                dir.clone(),
+                crate::node::Layer2::wallet(Arc::downgrade(&node)),
+            ),
             node: node.clone(),
             dir,
             offline: peer.is_none(),
@@ -98,6 +104,15 @@ impl Core {
                 })?,
         );
         Ok(core)
+    }
+    pub(crate) fn mesh(&self) -> crate::paiq::mesh::Mesh {
+        self.mesh.clone()
+    }
+    pub(crate) fn anchor_payer(&self) -> crate::node::anchor::Payer {
+        crate::node::anchor::Payer(Arc::downgrade(&self.node))
+    }
+    pub(crate) fn layer2(&self) -> crate::node::Layer2 {
+        crate::node::Layer2::wallet(Arc::downgrade(&self.node))
     }
     pub(crate) fn request(
         &self,
@@ -124,6 +139,7 @@ impl Drop for Core {
             n.network.stopped = true;
             n.lock();
         }
+        self.mesh.stop();
         self.network.stop();
         for h in self.workers.drain(..) {
             h.thread().unpark();

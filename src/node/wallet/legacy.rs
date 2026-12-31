@@ -281,7 +281,7 @@ fn message(data: &[u8], root: &[u8]) -> Result<(Id, Vec<u8>)> {
     }
     Ok((id, ai.script))
 }
-fn hd_binding(net: Network, pk: &[u8], count: u32, used: u32, next: u32) -> Vec<u8> {
+pub(super) fn hd_binding(net: Network, pk: &[u8], count: u32, used: u32, next: u32) -> Vec<u8> {
     [
         b"SORA imported HD v1".as_slice(),
         &net.magic(),

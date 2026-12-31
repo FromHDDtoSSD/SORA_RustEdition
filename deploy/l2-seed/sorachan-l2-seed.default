@@ -1,0 +1,20 @@
+# Mainnet on TCP 41590. For Testnet set NETWORK=--testnet (TCP 41591).
+NETWORK=
+# Default: choose local interface, use DNS, relay only. Never put secrets here.
+L2_OPTIONS=
+# If behind NAT: forward TCP 41590 to this machine on the same port.
+# L2_OPTIONS="--l2-bind 10.0.0.5:41590 --l2-announce PUBLIC_IP"
+# For finality follow a trusted, continuously synced, wallet-free Rust L1 node.
+# Without this option the seed relays the ledger but reports zero final transactions.
+# L2_OPTIONS="--l2-chain /var/lib/sorachan-l2/l1/mainnet/node.sqlite"
+# CPU block generation (one thread, no rewards):
+# L2_OPTIONS="--l2-pow"
+# SFP4 verification. Install the pinned GGUF files first (see AI-POW-ja.md).
+# L2_OPTIONS="--l2-gguf-verify /opt/sora-models/smol.gguf --l2-gguf-verify /opt/sora-models/qwen.gguf"
+# Opt in to serving half the Transformer. Replace --l2-gguf-share with
+# --l2-gguf-mine for the coordinator. The worker model is verified as well.
+# L2_OPTIONS="--l2-gguf-share /opt/sora-models/smol.gguf --l2-gguf-verify /opt/sora-models/qwen.gguf"
+# Chat computation, one session at a time, opt in explicitly:
+# L2_OPTIONS="--l2-fp32 /opt/sora-models/model.gguf --l2-memory-mib 4096"
+# Bootstrap using another specific L2 peer instead of DNS:
+# L2_OPTIONS="--l2-peer PEER_IP:41590"

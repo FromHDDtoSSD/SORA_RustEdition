@@ -3,6 +3,10 @@
 pub mod bignum;
 pub mod block;
 pub mod chain;
+#[cfg(any(feature = "gui", feature = "daemon"))]
+pub mod local_ai;
+#[cfg(feature = "daemon")]
+pub mod paiq;
 pub mod payment;
 #[cfg(feature = "rpc")]
 pub mod rpc;

@@ -21,7 +21,7 @@ use std::{
 const EXTRA: &[u8] = include_bytes!("../../../tests/data/interop-work.dat");
 const SECOND: u32 = 1787124880;
 
-fn fixture(path: &Path) -> Result<(Node, String, String, Hash)> {
+fn funded_wallet(path: &Path) -> Result<(Node, String, String, String)> {
     let mut alice = memory()?;
     let mut bob = memory()?;
     for n in [&mut alice, &mut bob] {
@@ -46,11 +46,113 @@ fn fixture(path: &Path) -> Result<(Node, String, String, Hash)> {
     bootstrap.extend((raw.len() as u32).to_le_bytes());
     bootstrap.extend(raw);
     fs::write(path, bootstrap)?;
+    Ok((bob, first, second, back))
+}
+
+fn fixture(path: &Path) -> Result<(Node, String, String, Hash)> {
+    let (mut bob, first, second, back) = funded_wallet(path)?;
     for address in [&first, &second] {
         bob.pay_at(Some(address), &back, "0.75".parse()?, SECOND)?;
     }
     let hash = bob.tip().1;
     Ok((bob, first, back, hash))
+}
+
+#[test]
+#[ignore = "requires C++ Linux interop-daemon"]
+fn cpp_l1_anchor() -> Result<()> {
+    use crate::node::anchor::{Point, Update};
+    use crate::paiq::mesh::{Mesh, PUBLIC, Settings};
+    use std::os::unix::fs::DirBuilderExt;
+    let bin = Path::new(&env::var("SORA_CPP_DIR")?).canonicalize()?;
+    let root = env::temp_dir().join(format!(
+        "sora-l1-interop-{}",
+        display_hash(&wallet::random()?)
+    ));
+    fs::DirBuilder::new().mode(0o700).create(&root)?;
+    let data = root.join("miner/testnet2");
+    fs::create_dir_all(&data)?;
+    let (bob, _, _, _) = funded_wallet(&data.join("bootstrap.dat"))?;
+    let miner = Daemon::start(
+        &root.join("miner"),
+        &bin.join("interop-daemon"),
+        None,
+        false,
+    )?;
+    let bob = Arc::new(Mutex::new(bob));
+    let link = Layer2::wallet(Arc::downgrade(&bob));
+    let m = Mesh::new(NET, root.clone(), link.clone());
+    m.start(Settings {
+        account: 0,
+        members: PUBLIC.into(),
+        bind: "127.0.93.1:0".into(),
+        peers: String::new(),
+    })
+    .unwrap();
+    let msg = link.sign(0, &link.account(1)?.encode(NET), "L2 -> L1")?;
+    let id = m.publish(&msg).unwrap();
+    m.mine(true).unwrap();
+    wait("L2 prefix", || {
+        m.status().unwrap().finality.unwrap().eligible == 1
+    });
+    m.mine(false).unwrap();
+    let s = m.status().unwrap();
+    let point = Point {
+        height: s.height.unwrap(),
+        root: s.root,
+    };
+    let raw = {
+        let mut n = lock(&bob)?;
+        let (q, _) = n.anchor_at(point, None, SECOND)?;
+        assert!(q.ml_dsa);
+        n.anchor_at(point, Some(q.plan), SECOND)?;
+        n.outgoing()?.pop().unwrap()
+    };
+    let digest = NET.hash(&raw);
+    let mint = Arc::new(Mutex::new(Node::open(NET, Path::new(":memory:"))?));
+    let service = Service::start(
+        &mint,
+        vec![miner.peer.to_string()],
+        Binding::At("127.0.0.1:0".parse()?),
+        false,
+    )?;
+    wait("C++ funding sync", || lock(&mint).unwrap().ready());
+    assert_eq!(miner.send(&raw)?, display_hash(&digest));
+    wait("C++ relay of ML-DSA-44 L1 anchor", || {
+        lock(&mint).unwrap().pool.ids() == [digest]
+    });
+    let block = {
+        let mut n = lock(&mint)?;
+        n.create_wallet(PASS)?;
+        n.store_key(&[1; 32])?;
+        n.start_minting(PASS, 600)?;
+        let point = pool::point(&n, 4)?;
+        n.build_stake(point, SECOND)?
+    };
+    let hash = display_hash(&NET.hash(&block[..80]));
+    assert_eq!(Block::decode(NET, &block)?.transactions[2].id, digest);
+    wait("C++ accepted PoS with L1 anchor", || {
+        miner.query("getbestblockhash") == hash && miner.query("getrawmempool") == json!([])
+    });
+    {
+        let mut n = lock(&bob)?;
+        n.accept(&block, None)?;
+        let Update::Replace(view) = crate::node::anchor::read(&n.db, NET, None)? else {
+            panic!()
+        };
+        assert_eq!(view.records[0].point, point);
+    }
+    eprintln!(
+        "C++ L1 block {hash}, anchor {}, L2 {}",
+        display_hash(&digest),
+        display_hash(&point.root)
+    );
+    assert_eq!(m.record(id).unwrap().l1, 1);
+    assert!(!m.record(id).unwrap().finalized());
+    m.stop();
+    drop((m, bob, service, miner));
+    fs::remove_dir_all(root)?;
+    Ok(())
 }
 
 fn wait(label: &str, mut ok: impl FnMut() -> bool) {

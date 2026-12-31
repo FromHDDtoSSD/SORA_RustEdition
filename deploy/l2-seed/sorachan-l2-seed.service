@@ -1,0 +1,41 @@
+[Unit]
+Description=SorachanCoin public L2 seed
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=180
+StartLimitBurst=6
+
+[Service]
+Type=exec
+User=sora-l2
+Group=sora-l2
+UMask=0077
+StateDirectory=sorachan-l2
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/sorachan-l2
+EnvironmentFile=-/etc/default/sorachan-l2-seed
+ExecStart=/usr/local/lib/sorachan-l2/soracoind --l2-seed --datadir /var/lib/sorachan-l2 $NETWORK $L2_OPTIONS
+ExecStop=/usr/local/lib/sorachan-l2/soracoind --l2-stop --datadir /var/lib/sorachan-l2 $NETWORK
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=60s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+LimitCORE=0
+LimitNOFILE=1024
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

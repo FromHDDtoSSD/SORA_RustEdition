@@ -152,6 +152,18 @@ impl Client {
         client.verify_chain()?;
         Ok(client)
     }
+    #[cfg(feature = "daemon")]
+    pub fn anchor_payer(&self) -> Option<crate::node::anchor::Payer> {
+        self.core.as_ref().map(|core| core.anchor_payer())
+    }
+    #[cfg(feature = "daemon")]
+    pub fn layer2(&self) -> Option<crate::node::Layer2> {
+        self.core.as_ref().map(|core| core.layer2())
+    }
+    #[cfg(feature = "daemon")]
+    pub fn mesh(&self) -> Option<crate::paiq::mesh::Mesh> {
+        self.core.as_ref().map(|core| core.mesh())
+    }
     /// Only for fixed, typed desktop operations. A secret must never fall
     /// through to a config-selected TCP service.
     pub fn local(&self, method: &str, params: &str) -> Result<Value> {

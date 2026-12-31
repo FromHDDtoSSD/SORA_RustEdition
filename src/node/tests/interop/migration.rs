@@ -149,10 +149,25 @@ fn cpp_hd_migration() -> Result<()> {
     assert_eq!(n.address_info(&payer)?["ismine"], false);
     assert_eq!(n.balance()?, (0, 0));
     n.unlock(PASS, 60)?;
+    let layer = n.paiq_account(0)?;
+    let recipient = n.paiq_account(1)?;
+    let payload = n.paiq_sign(0, &recipient.encode(NET), "C++ HD → Rust PAIQ")?;
+    assert_eq!(
+        crate::paiq::transaction::verify(NET, &payload)?.sender,
+        layer
+    );
     let child = n.new_hd_address()?;
     n.lock();
     drop(n);
-    let n = Node::open_core(NET, &dir, false)?;
+    let mut n = Node::open_core(NET, &dir, false)?;
+    n.unlock(PASS, 60)?;
+    assert_eq!(n.paiq_account(0)?, layer);
+    assert_eq!(n.paiq_account(1)?, recipient);
+    assert_eq!(n.paiq_history(0, 0)?.1, payload);
+    n.paiq_accept(1, &payload)?;
+    n.verify_paiq_wallet()?;
+    n.lock();
+    eprintln!("C++ HD PAIQ signing, reopen and receipt ok");
     assert_eq!(n.address_info(&child)?["ismine"], true);
     assert_eq!(n.hd_info()?["next_child"], 5502);
     let rust = Arc::new(Mutex::new(n));

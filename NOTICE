@@ -19,7 +19,7 @@ LevelDB's BSD license is in vendor/leveldb-sys/deps/leveldb-1.22/LICENSE.
 SQLite is in the public domain. GTK is provided by the host system.
 The daemon includes libsecp256k1 (MIT) via secp256k1-sys.
 Its upstream license is in vendor/secp256k1-sys/depend/secp256k1/COPYING.
-RustCrypto aes, blake2 and ml-dsa are linked with default features disabled.
+RustCrypto aes, blake2, hmac, ml-kem, ml-dsa and slh-dsa are linked with default features disabled.
 Their license texts are included in the corresponding vendor directories.
 tests/data/qai1.bin through qai4.bin are public SORA block records.
 qai3-main.token, qai3-test.token, qai4.tx and qai4-wallet.tx are synthetic
@@ -30,13 +30,40 @@ unchanged as resources/SorachanCoin.png, originally obtained from
 https://www.junkhdd.com/images/SorachanCoin.png. Windows uses a multi-size
 icon with transparency masks. See resources/README.md in the source.
 
-Windows Core 4.4.17 statically links Berkeley DB 4.8.30.NC.
+The bundled SORA PoW models (rust/weights/pow-12.json, pow-36.json and
+pow-72.json) and the training example are provided under this project's
+MIT license. See rust/LOCAL-AI.md and COPYING in the source archive.
+
+Chat inference is implemented in Rust with an optional OpenGL shader.
+No third-party chat model weights are redistributed.
+
+Windows Core 4.15.17 statically links Berkeley DB 4.8.30.NC.
 Copyright (c) 1990-2009 Oracle. All rights reserved.
 See bdb/LICENSE-BerkeleyDB (also distributed as BerkeleyDB-LICENSE.txt)
 for the complete copyright, terms and disclaimers. The full source code
 for this executable, including Berkeley DB and the accompanying software,
-is available at no charge as SorachanCoin-Core-4.4.17-source.zip on the
+is available at no charge as SorachanCoin-Core-4.15.17-source.zip on the
 same download page as the executable. The original Oracle archive is
 rust/db-4.8.30.NC.tar.gz inside the source ZIP. See rust/WINDOWS-CORE-ja.md
 for build instructions. Preserve the notices and provide the source when
 redistributing the executable.
+
+The optional Linux soracoind-gpu uses host libEGL.so.1, libOpenGL.so.0
+and graphics drivers. They are not bundled. The public FP32 inference
+parameters are derived from the MIT-licensed SorachanCoin PoW 72 weights.
+
+The optional L2 GGUF modes load separately supplied open models. The
+test vectors in tests/data/public-gguf-v3.dat include 64 rows per model
+from the output projections of SmolLM2-135M-Instruct (Hugging Face,
+HuggingFaceTB) and Qwen2.5-0.5B-Instruct (Qwen Team, Alibaba Cloud).
+The rows were decoded from Q4_K_M GGUF, rescaled and requantized to
+signed integers for use in the v3 public proof format. Public peers relay
+the same kind of excerpts in legacy v3 blocks. The SFP4 vectors in
+tests/data/public-sfp4.dat contain digests, public account data, token
+IDs and signatures. The SFP4 decoder loads the original GGUF files
+separately for full verification. The models are licensed under Apache 2.0.
+See LICENSE-Apache-2.0 and the model cards and weights at
+https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct
+https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF
+https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct
+https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF

@@ -9,7 +9,7 @@ use rusqlite::{Connection, OptionalExtension};
 #[cfg(feature = "gui")]
 use std::path::Path;
 
-const TABLES: [&str; 14] = [
+const TABLES: [&str; 18] = [
     "vault",
     "keys",
     "owned",
@@ -24,6 +24,10 @@ const TABLES: [&str; 14] = [
     "address_book",
     "minted",
     "mint_extra",
+    "paiq_root",
+    "paiq_accounts",
+    "paiq_log",
+    "paiq_ballots",
 ];
 
 fn wallet_schema(name: &str) -> String {
@@ -54,14 +58,34 @@ impl Node {
                 .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='vault'")?
                 .exists([])?
                 || source
-                    .prepare(
-                        "SELECT 1 FROM sqlite_schema WHERE type='trigger' OR name='core_pair'",
-                    )?
+                    .prepare("SELECT 1 FROM sqlite_schema WHERE type='trigger'")?
                     .exists([])?
             {
                 return Err("expected a complete Rust backup".into());
             }
+            // The desktop has copied the selected file into a private staging directory.
+            // A cold copy of the Rust wallet has a pair ID and no chain. A live
+            // profile still requires its exact matching pair and is never converted.
+            let detached = source
+                .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='core_pair'")?
+                .exists([])?;
+            if detached
+                && (source
+                    .prepare("SELECT 1 FROM sqlite_schema WHERE name IN ('blocks','coins')")?
+                    .exists([])?
+                    || source.query_row(
+                        "SELECT count(*) FROM core_pair WHERE network=? AND length(id)=32",
+                        [net.name()],
+                        |r| r.get::<_, i64>(0),
+                    )? != 1)
+            {
+                return Err("invalid standalone wallet".into());
+            }
             drop(source);
+            if detached {
+                let copy = Connection::open(&chain)?;
+                copy.execute_batch("PRAGMA trusted_schema=OFF; DROP TABLE core_pair;")?;
+            }
             drop(Self::open(net, &chain)?);
         }
         let mut db = Connection::open(&chain)?;
@@ -79,7 +103,7 @@ impl Node {
                 [net.name()],|r|r.get(0)
             ).optional()?;
             if id.is_none_or(|id| id.len()!=32) || db.prepare(
-                "SELECT 1 FROM main.sqlite_schema WHERE name IN ('vault','keys','qai_keys')"
+                "SELECT 1 FROM main.sqlite_schema WHERE name IN ('vault','keys','qai_keys','paiq_root','paiq_accounts','paiq_log','paiq_ballots')"
             )?.exists([])? {
                 return Err("mismatched wallet and chain".into());
             }

@@ -2,6 +2,8 @@
 mod core;
 mod desktop;
 pub(super) mod lists;
+#[cfg(target_os = "linux")]
+mod seed;
 use super::{
     Node, Result,
     discovery::legacy as peer_files,
@@ -24,7 +26,7 @@ use std::{
 use subtle::ConstantTimeEq;
 use zeroize::Zeroizing;
 
-const HELP: &str = "SorachanCoin Rust 4.4.17 (experimental)
+const HELP: &str = "SorachanCoin Rust 4.15.17 (experimental)
 soracoind [--testnet] [--datadir DIR] [--rpcport PORT]
           [--connect HOST:PORT ... | --offline] [--listen IP:PORT | --no-listen]
           [--import FILE ...] [--import-cpp DIR] [--import-peers FILE ...] [--reindex] [--once]
@@ -491,6 +493,13 @@ fn round(node: &Shared, peers: &[String]) -> Result<()> {
     Ok(())
 }
 pub fn run() -> Result<()> {
+    run_with_accelerator(None)
+}
+pub fn run_with_accelerator(_driver: Option<crate::paiq::compute::work::Factory>) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    if std::env::args().skip(1).any(|s| s.starts_with("--l2-")) {
+        return seed::run(std::env::args().skip(1).collect(), _driver);
+    }
     let mut args = std::env::args().skip(1);
     let mut opt = Options::default();
     while let Some(flag) = args.next() {
@@ -498,6 +507,8 @@ pub fn run() -> Result<()> {
         match flag.as_str() {
             "-h" | "--help" => {
                 println!("{HELP}");
+                #[cfg(target_os = "linux")]
+                println!("Public L2 seed service (Linux, isolated): soracoind --l2-seed --help");
                 return Ok(());
             }
             "--testnet" => opt.test = true,
